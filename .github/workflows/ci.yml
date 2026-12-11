@@ -11,12 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
-      - name: the implementation does not import the theory
+      - name: the implementation does not import the proofs
         run: |
-          ! ls Minimemo.lean Minimemo/*.lean | grep -v 'Minimemo/\(Theory\|Examples\|Test\)\.lean' \
-            | xargs grep -n 'import Minimemo\.\(Theory\|Examples\|Test\)'
-      - name: the theory does not import the examples
-        run: "! grep -rn 'import Minimemo\\.\\(Examples\\|Test\\)' Minimemo/Theory Minimemo/Theory.lean"
+          ! ls Minimemo.lean Minimemo/*.lean | grep -v 'Minimemo/Proofs\.lean' \
+            | xargs grep -n 'import \(Minimemo\.Proofs\|Examples\|Test\)'
+      - name: the proofs do not import the examples
+        run: "! grep -rn 'import \\(Examples\\|Test\\)' Minimemo"
       - name: run the tests
         run: lake test
       - uses: actions/setup-python@v5

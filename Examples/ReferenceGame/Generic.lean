@@ -5,8 +5,8 @@ Authors: Robert Hawkins
 -/
 module
 
-public import Minimemo.Examples.NaiveListener
-public import Minimemo.Theory.Unfold
+public import Examples.ReferenceGame.Basic
+public import Minimemo.Proofs.Unfold
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Tactic.IntervalCases

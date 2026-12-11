@@ -12,7 +12,9 @@ Installation:
 
 Run a model:
 
-    lake env lean examples/naive.lean
+    echo 'import Examples.ReferenceGame.Basic
+    open Memo Memo.NaiveListener
+    #eval Model.rows interp model' | lake env lean --stdin
 
 Run tests:
 

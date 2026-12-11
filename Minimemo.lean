@@ -9,3 +9,4 @@ public import Minimemo.Compile
 public import Minimemo.Model
 public import Minimemo.Family
 public import Minimemo.Float
+public import Minimemo.Likelihood

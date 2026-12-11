@@ -5,7 +5,7 @@ Authors: Robert Hawkins
 -/
 module
 
-public import Minimemo.Examples.NaiveListener
+public import Examples.ReferenceGame.Basic
 
 /-!
 # Models with `knows`
@@ -25,6 +25,8 @@ the speaker chooses the referent, and the listener knows that choice without obs
 
 * `Memo.Knows.rows_speakerKnows`, `Memo.Knows.rows_nestedKnows`, `Memo.Knows.rows_knowsOther`:
   the arrays that the models return.
+* `Memo.Knows.rows_speakerKnows_real`, `Memo.Knows.rows_nestedKnows_real`,
+  `Memo.Knows.rows_knowsOther_real`: the same arrays, with real numbers.
 
 ## Implementation notes
 
@@ -101,5 +103,28 @@ theorem rows_knowsOther :
             [1/6, 1/6, 1/6],
             [1/3, 1/3, 1/3]] := by
   decide +kernel
+
+/-! ### With real numbers -/
+
+open NaiveListener (interpOf rows_real_of)
+
+/-- The models with `knows` return the same arrays with real numbers. -/
+theorem rows_speakerKnows_real :
+    Model.rows (interpOf ℝ) speakerKnows =
+      some [[1/2, 1/2, 0], [0, 0, 1/2], [1/2, 0, 0], [0, 1/2, 1/2]] := by
+  rw [rows_real_of rows_speakerKnows]
+  norm_num
+
+theorem rows_nestedKnows_real :
+    Model.rows (interpOf ℝ) nestedKnows =
+      some [[1/2, 1/2, 0], [0, 0, 1/2], [1/2, 0, 0], [0, 1/2, 1/2]] := by
+  rw [rows_real_of rows_nestedKnows]
+  norm_num
+
+theorem rows_knowsOther_real :
+    Model.rows (interpOf ℝ) knowsOther =
+      some [[1/3, 1/3, 1/3], [1/6, 1/6, 1/6], [1/6, 1/6, 1/6], [1/3, 1/3, 1/3]] := by
+  rw [rows_real_of rows_knowsOther]
+  norm_num
 
 end Memo.Knows

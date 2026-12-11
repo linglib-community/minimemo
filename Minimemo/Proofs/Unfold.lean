@@ -5,7 +5,7 @@ Authors: Robert Hawkins
 -/
 module
 
-public import Minimemo.Theory.Denote
+public import Minimemo.Proofs.Denote
 
 /-!
 # From a program to its equations
@@ -50,9 +50,6 @@ theorem denote_val (i : ℕ) (d : D) (σ) :
     (Term.val i d : Term D F).denote (.ofField dom call) size Φ σ = (dom d).val (σ i) := rfl
 theorem denote_ref (w : ℕ) :
     (Term.ref w : Term D F).denote (.ofField dom call) size Φ = Φ.getD w fun _ ↦ 1 := rfl
-theorem denote_letE (a b : Term D F) :
-    (Term.letE a b).denote (.ofField dom call) size Φ =
-      b.denote (.ofField dom call) size (Φ ++ [a.denote (.ofField dom call) size Φ]) := rfl
 theorem denote_sum (over : List ℕ) (t : Term D F) :
     (Term.sum over t).denote (.ofField dom call) size Φ =
       sumList size over (t.denote (.ofField dom call) size Φ) := rfl

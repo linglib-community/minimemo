@@ -5,8 +5,8 @@ Authors: Robert Hawkins
 -/
 module
 
-public import Minimemo.Examples.Listener
-public import Minimemo.Theory.Family
+public import Examples.ReferenceGame.Generic
+public import Minimemo.Proofs.Family
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Tactic.IntervalCases
 public import Mathlib.Tactic.FieldSimp

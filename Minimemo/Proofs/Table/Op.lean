@@ -5,7 +5,7 @@ Authors: Robert Hawkins
 -/
 module
 
-public import Minimemo.Theory.Table.Get
+public import Minimemo.Proofs.Table.Get
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Tactic.SplitIfs
 
@@ -81,9 +81,6 @@ theorem get_rename [Zero K] (links : List (ℕ × ℕ)) (t : Table K) (hσ : ∀
     rw [this]
   · refine get_ofFn _ _ (fun i _ ↦ hσ i) fun σ₁ σ₂ hagree ↦ ?_
     exact t.get_congr fun v hv ↦ hagree _ (mem_distinct.2 (List.mem_map_of_mem hv))
-
-theorem rename_nil [Zero K] (t : Table K) : t.rename size [] = t := by
-  simp [Table.rename]
 
 theorem getD_map_zero {α : Type*} [Zero α] (h : α → α) (h0 : h 0 = 0) (a : Array α) (k : ℕ) :
     (a.map h).getD k 0 = h (a.getD k 0) := by

@@ -5,8 +5,8 @@ Authors: Robert Hawkins
 -/
 module
 
-public import Minimemo.Theory.Table.Op
-public import Minimemo.Theory.Transfer
+public import Minimemo.Proofs.Table.Op
+public import Minimemo.Proofs.Transfer
 
 /-!
 # The meaning of a term

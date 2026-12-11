@@ -8,6 +8,10 @@ module
 public import Minimemo.Family
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Algebra.Field.Defs
+public import Minimemo.Proofs.Transfer
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Rat.Cast.Order
+public import Mathlib.Tactic.NormNum
 
 /-!
 # The naive listener
@@ -42,6 +46,10 @@ speakers choose in opposite orders. The listeners return the same array.
 * `Memo.NaiveListener.rows_eq_denotes_div_count`: the entry at an utterance and a referent is the
   denotation there divided by the number of referents that the utterance describes.
 * `Memo.NaiveListener.rows_utteranceFirst`: the two models return the same array.
+* `Memo.NaiveListener.compat`: the interpretations with rational and with real numbers are
+  compatible.
+* `Memo.NaiveListener.rows_real`, `Memo.NaiveListener.rows_utteranceFirst_real`: the same results
+  with real numbers.
 
 ## Implementation notes
 
@@ -188,5 +196,63 @@ def utteranceFirst : Model Agent Name Dom Fn where
 model in which the speaker chooses the referent first. -/
 theorem rows_utteranceFirst : Model.rows interp utteranceFirst = Model.rows interp model := by
   decide +kernel
+
+/-! ### With real numbers -/
+
+theorem denotesOf_cast (a b : ℚ) : denotesOf (a : ℝ) (b : ℝ) = ((denotesOf a b : ℚ) : ℝ) := by
+  have h : ∀ (q : ℚ) (n : ℕ), ((q : ℝ) = (n : ℝ)) ↔ q = (n : ℚ) := fun q n ↦ by
+    exact_mod_cast (Rat.cast_inj (α := ℝ) (p := q) (q := (n : ℚ)))
+  have h0 := fun q ↦ h q 0
+  have h1 := fun q ↦ h q 1
+  have h2 := fun q ↦ h q 2
+  have h3 := fun q ↦ h q 3
+  simp only [Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat] at h0 h1 h2 h3
+  unfold denotesOf
+  simp only [h0, h1, h2, h3]
+  split_ifs <;> simp
+
+theorem countOf_cast (a : ℚ) : countOf (a : ℝ) = ((countOf a : ℚ) : ℝ) := by
+  have h0 := denotesOf_cast a 0
+  have h1 := denotesOf_cast a 1
+  have h2 := denotesOf_cast a 2
+  simp only [Rat.cast_zero, Rat.cast_one, Rat.cast_ofNat] at h0 h1 h2
+  simp only [countOf, h0, h1, h2, Rat.cast_add]
+
+/-- The interpretations with rational and with real numbers are compatible along the inclusion of
+the rational numbers. -/
+theorem compat : Interp.Compat (Rat.castHom ℝ) (interpOf ℚ) (interpOf ℝ) :=
+  Interp.compat_ofField Rat.cast_strictMono (fun d ↦ by cases d <;> rfl)
+    (fun d j ↦ by cases d <;> simp [domOf]) fun f x ↦ by
+      cases f
+      · exact denotesOf_cast _ _
+      · exact countOf_cast _
+
+/-- A model with the interpretation of the naive listener has, with real numbers, the image of
+its array with rational numbers. -/
+theorem rows_real_of {N : Type} [DecidableEq N] {M : Model Agent N Dom Fn}
+    {rows : List (List ℚ)} (h : Model.rows interp M = some rows) :
+    Model.rows (interpOf ℝ) M = some (rows.map (List.map (↑))) := by
+  rw [Model.rows_map Rat.cast_strictMono compat, h]
+  rfl
+
+/-- The naive listener with real numbers returns the array of the naive listener: *green* and
+*round* leave two referents equally likely, and *pink* and *square* pick out one. -/
+theorem rows_real :
+    Model.rows (interpOf ℝ) model =
+      some [[1/2, 1/2, 0],
+            [0,   0,   1],
+            [1,   0,   0],
+            [0,   1/2, 1/2]] := by
+  have hq : Model.rows interp model =
+      some [[1/2, 1/2, 0], [0, 0, 1], [1, 0, 0], [0, 1/2, 1/2]] := by decide +kernel
+  rw [rows_real_of hq]
+  norm_num
+
+/-- The model in which the speaker chooses the utterance first returns the same array as the naive
+listener, with real numbers. -/
+theorem rows_utteranceFirst_real :
+    Model.rows (interpOf ℝ) utteranceFirst = Model.rows (interpOf ℝ) model := by
+  rw [Model.rows_map Rat.cast_strictMono compat, Model.rows_map Rat.cast_strictMono compat,
+    rows_utteranceFirst]
 
 end Memo.NaiveListener
