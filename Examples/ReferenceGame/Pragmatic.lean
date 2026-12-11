@@ -5,7 +5,8 @@ Authors: Robert Hawkins
 -/
 module
 
-public import Minimemo.Examples.NaiveListener
+public import Examples.ReferenceGame.Basic
+public import Minimemo.Likelihood
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.Positivity
 
@@ -21,22 +22,21 @@ gives that referent at that utterance. A speaker who means the green square pref
 gives the green circle the probability 3/5 and the green square 2/5, where the naive listener
 gives each of them 1/2.
 
-The two models are compared on responses to *green*. The likelihood of a data set, in which `a`
-listeners pick the green square and `b` pick the green circle, is the product of the probabilities
-that a model gives these picks. The pragmatic listener has the greater likelihood on every data
-set in which at least two thirds of the picks are the circle, and on the counts 65 and 115 that
-the demonstration of this model in the memo repository uses.
+The two models are compared on responses to *green*. A data set in which `a` listeners pick the
+green square and `b` pick the green circle is the counts `[[a, b]]`, and its likelihood is the
+product of the probabilities that a model gives these picks. The pragmatic listener has the
+greater likelihood on every data set in which at least two thirds of the picks are the circle,
+and on the counts 65 and 115 that the demonstration of this model in the memo repository uses.
 
 ## Main definitions
 
 * `Memo.PragmaticListener.model`: the model, as a memo program.
 * `Memo.PragmaticListener.rows`: the array that the model returns, as a list of rows.
-* `Memo.PragmaticListener.likelihood z a b`: the likelihood under the array `z` of `a` picks of
-  the green square and `b` picks of the green circle at *green*.
 
 ## Main results
 
 * `Memo.PragmaticListener.rows_eq`: the array that the model returns.
+* `Memo.PragmaticListener.rows_real`: the same array, with real numbers.
 * `Memo.PragmaticListener.likelihood_lt`: if at least two thirds of the picks are the circle, the
   pragmatic listener has the greater likelihood.
 * `Memo.PragmaticListener.likelihood_lt_demo`: the pragmatic listener has the greater likelihood
@@ -123,24 +123,22 @@ theorem rows_eq :
        [0,   3/5, 2/5]] := by
   decide +kernel
 
-/-- The **likelihood** under an array of a data set of responses to *green*, in which `a`
+/-- The likelihood under the naive listener of a data set of responses to *green*, in which `a`
 listeners pick the green square and `b` pick the green circle. -/
-def likelihood (z : List (List ℚ)) (a b : ℕ) : ℚ :=
-  (z.getD 0 []).getD 0 0 ^ a * (z.getD 0 []).getD 1 0 ^ b
-
 theorem likelihood_naive (a b : ℕ) :
-    likelihood NaiveListener.rows a b = (1 / 2) ^ a * (1 / 2) ^ b := by
-  rw [likelihood, NaiveListener.rows_eq]
-  rfl
+    likelihood NaiveListener.rows [[a, b]] = (1 / 2) ^ a * (1 / 2) ^ b := by
+  rw [NaiveListener.rows_eq]
+  simp [likelihood]
 
-theorem likelihood_rows (a b : ℕ) : likelihood rows a b = (2 / 5) ^ a * (3 / 5) ^ b := by
-  rw [likelihood, rows_eq]
-  rfl
+/-- The likelihood under the pragmatic listener of the same data set. -/
+theorem likelihood_rows (a b : ℕ) : likelihood rows [[a, b]] = (2 / 5) ^ a * (3 / 5) ^ b := by
+  rw [rows_eq]
+  simp [likelihood]
 
 /-- If at least two thirds of the listeners who hear *green* pick the green circle, the pragmatic
 listener has a greater likelihood than the naive listener. -/
 theorem likelihood_lt {a b : ℕ} (h : 2 * a ≤ b) (hb : 0 < b) :
-    likelihood NaiveListener.rows a b < likelihood rows a b := by
+    likelihood NaiveListener.rows [[a, b]] < likelihood rows [[a, b]] := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   have e₁ : (1 / 2 : ℚ) ^ a * (1 / 2) ^ (2 * a + k) = (1 / 8) ^ a * (1 / 2) ^ k := by
     rw [pow_add, pow_mul, ← mul_assoc, ← mul_pow]; norm_num
@@ -157,7 +155,37 @@ theorem likelihood_lt {a b : ℕ} (h : 2 * a ≤ b) (hb : 0 < b) :
 /-- The pragmatic listener has a greater likelihood than the naive listener on 65 picks of the
 green square and 115 picks of the green circle, the counts that the demonstration of this model in
 the memo repository uses. -/
-theorem likelihood_lt_demo : likelihood NaiveListener.rows 65 115 < likelihood rows 65 115 := by
-  decide +kernel
+theorem likelihood_lt_demo :
+    likelihood NaiveListener.rows [[65, 115]] < likelihood rows [[65, 115]] := by
+  rw [likelihood_naive, likelihood_rows]
+  norm_num
+
+/-! ### With real numbers -/
+
+open NaiveListener (denotesOf_cast countOf_cast)
+
+theorem naiveOf_cast (a b : ℚ) : naiveOf (a : ℝ) (b : ℝ) = ((naiveOf a b : ℚ) : ℝ) := by
+  simp only [naiveOf, denotesOf_cast, countOf_cast, Rat.cast_div]
+
+/-- The interpretations of the pragmatic listener with rational and with real numbers are
+compatible. -/
+theorem compat : Interp.Compat (Rat.castHom ℝ) (interpOf ℚ) (interpOf ℝ) :=
+  Interp.compat_ofField Rat.cast_strictMono (fun d ↦ by cases d <;> rfl)
+    (fun d j ↦ by cases d <;> simp [domOf]) fun f x ↦ by
+      cases f
+      exact naiveOf_cast _ _
+
+/-- The pragmatic listener with real numbers: at *green* it gives the green circle the probability
+3/5 and the green square 2/5. -/
+theorem rows_real :
+    Model.rows (interpOf ℝ) model =
+      some [[2/5, 3/5, 0],
+            [0,   0,   1],
+            [1,   0,   0],
+            [0,   3/5, 2/5]] := by
+  have hq : Model.rows interp model =
+      some [[2/5, 3/5, 0], [0, 0, 1], [1, 0, 0], [0, 3/5, 2/5]] := by decide +kernel
+  rw [Model.rows_map Rat.cast_strictMono compat, hq]
+  norm_num
 
 end Memo.PragmaticListener

@@ -6,7 +6,7 @@ Authors: Robert Hawkins
 module
 
 public import Minimemo.Notation
-public import Minimemo.Examples.NaiveListener
+public import Examples.ReferenceGame.Basic
 
 /-!
 # A model in the syntax of memo
@@ -20,6 +20,7 @@ This file writes the naive listener in Lean in the syntax of memo, and computes 
 ## Main results
 
 * `Memo.NotationExample.rows_naive`: the array that the model returns.
+* `Memo.NotationExample.rows_naive_real`: the same array, with real numbers.
 -/
 
 @[expose] public section
@@ -50,5 +51,14 @@ theorem rows_naive :
             [1,   0,   0],
             [0,   1/2, 1/2]] := by
   decide +kernel
+
+/-! ### With real numbers -/
+
+/-- The naive listener written in the syntax of memo returns the same array with real numbers. -/
+theorem rows_naive_real :
+    Model.rows (NaiveListener.interpOf ℝ) naive =
+      some [[1/2, 1/2, 0], [0, 0, 1], [1, 0, 0], [0, 1/2, 1/2]] := by
+  rw [NaiveListener.rows_real_of rows_naive]
+  norm_num
 
 end Memo.NotationExample

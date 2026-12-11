@@ -5,8 +5,8 @@ Authors: Robert Hawkins
 -/
 module
 
-public import Minimemo.Examples.Listener
-public import Minimemo.Theory.Kernel
+public import Examples.ReferenceGame.Generic
+public import Minimemo.Proofs.Family
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import Mathlib.Topology.Algebra.Order.Field
@@ -40,7 +40,6 @@ likely. One more depth of reasoning takes the probability `p` of the green squar
 ## Main results
 
 * `Memo.RSA.level_eq`: the array of the listener at every depth.
-* `Memo.RSA.kernel_family`: the kernel of the listener at every depth.
 * `Memo.RSA.greenSquare_eq`: on hearing *green*, the listener at depth `t` gives the green square
   the probability `prob β t`.
 * `Memo.RSA.prob_succ`: the step `p ↦ 2 / (3 + exp (β * (1 - p)))`.
@@ -167,8 +166,9 @@ theorem model_succ (t : ℕ) : model (t + 1) = model 1 := by
 theorem level_zero (β : ℝ) : level β 0 = arrayOf (1 / 2) := by
   show (Model.entries _ (model 0)).getD [] = _
   rw [Model.entries, program_zero]
-  show (Listener.program weightTerm₀).entries _ = _
-  rw [Listener.entries_program (w := Listener.weight (fun _ ↦ 1) (arrayOf 0)) fun σ ↦ by
+  show (Listener.program weightTerm₀).entries
+    (Listener.interp (domOf ℝ) (family.call (domOf ℝ) (callOf β) _ 0)) = _
+  rw [Listener.entries_program (w := Listener.weight (fun _ ↦ 1) (arrayOf 0)) fun Φ σ ↦ by
       show _ * ((1 : ℚ) : ℝ) = _ * 1
       rw [Rat.cast_one]
       rfl,
@@ -185,26 +185,21 @@ theorem entries_model (β : ℝ) (below : ℕ → List ℝ) (t : ℕ) (p : ℝ) 
   rw [model_succ, Model.entries, program_one]
   show some ((Listener.program weightTerm).entries _) = _
   rw [Listener.entries_program (w := Listener.weight (fun x ↦ Real.exp (β * x)) (below t))
-      fun σ ↦ rfl, h,
+      fun Φ σ ↦ rfl, h,
     Listener.listener_weight (fun x ↦ Real.exp (β * x)) p (Real.exp_pos _) (Real.exp_pos _)
       (Real.exp_pos _)]
 
 theorem refs_one : (model 1).refs = [()] := by decide
 
+theorem refs_succ (t : ℕ) : (family.model (t + 1)).refs = [()] := by
+  rw [show family.model (t + 1) = model (t + 1) from rfl, model_succ]
+  exact refs_one
+
 /-- The array at a depth above zero is the array of the model over the array one depth below. -/
 theorem level_succ (β : ℝ) (t : ℕ) :
-    level β (t + 1) = (Model.entries (.ofField (domOf ℝ)
-      (family.call (domOf ℝ) (callOf β) (fun q ↦ if q = t then level β t else []) (t + 1)))
-      (model (t + 1))).getD [] := by
-  have hb : (fun q ↦ (((model (t + 1)).refs.map fun r ↦ (family.target (t + 1) r,
-      family.entries .ofField (domOf ℝ) (callOf β) (t + 1) (family.target (t + 1) r))).lookup
-        q).getD []) = fun q ↦ if q = t then level β t else [] := by
-    funext q
-    rw [model_succ, refs_one]
-    have hq : (q == t) = decide (q = t) := rfl
-    by_cases h : q = t <;> simp [List.lookup, family, level, hq, h]
-  rw [← hb]
-  rfl
+    ∃ below : ℕ → List ℝ, below t = level β t ∧ level β (t + 1) = (Model.entries (.ofField (domOf ℝ)
+      (family.call (domOf ℝ) (callOf β) below (t + 1))) (model (t + 1))).getD [] :=
+  family.entries_of_refs_eq_singleton .ofField (domOf ℝ) (callOf β) (refs_succ t) (t + 1)
 
 end Step
 
@@ -213,7 +208,8 @@ theorem level_eq (β : ℝ) (t : ℕ) : level β t = arrayOf (prob β t) := by
   induction t with
   | zero => exact level_zero β
   | succ t ih =>
-    rw [level_succ, entries_model β _ t _ (by simpa using ih), Option.getD_some, prob]
+    obtain ⟨below, hb, he⟩ := level_succ β t
+    rw [he, entries_model β below t _ (hb.trans ih), Option.getD_some, prob]
 
 /-- On hearing *green*, the listener at depth `t` gives the green square the probability
 `prob β t`. -/
@@ -249,21 +245,6 @@ theorem prob_le_half {β : ℝ} (hβ : 0 ≤ β) (t : ℕ) : 0 < prob β t ∧ p
       Real.one_le_exp (mul_nonneg hβ (by linarith [ih.2]))
     rw [prob_succ]
     exact ⟨by positivity, by rw [div_le_div_iff₀ (by positivity) (by norm_num)]; linarith⟩
-
-/-- **The kernel of the listener** at depth `t`: on hearing the utterance at a position, the
-referent at a position has the probability in the array of `prob β t`. -/
-theorem kernel_family (β : ℝ) (t i j : ℕ) :
-    family.kernel (domOf ℝ) (callOf β) (t + 1) t i {j} = ENNReal.ofReal
-      ((([[prob β t, 1 - prob β t, 0], [0, 0, 1], [1, 0, 0], [0, 1 - prob β t, prob β t]] :
-        List (List ℝ)).getD i []).getD j 0) := by
-  rw [Family.kernel, rowsKernel_apply_singleton]
-  have h : family.entries .ofField (domOf ℝ) (callOf β) (t + 1) t = arrayOf (prob β t) :=
-    level_eq β t
-  have hw : (((family.model t).axes.getLast?.map fun a ↦ (domOf ℝ a.2).size).getD 1) = 3 := rfl
-  have hc : chunks 3 (arrayOf (prob β t)) =
-      [[prob β t, 1 - prob β t, 0], [0, 0, 1], [1, 0, 0], [0, 1 - prob β t, prob β t]] := by
-    simp [chunks, arrayOf, List.range_succ]
-  rw [h, hw, hc]
 
 section Limit
 

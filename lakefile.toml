@@ -1,5 +1,5 @@
 name = "minimemo"
-defaultTargets = ["Minimemo", "Theory", "Examples"]
+defaultTargets = ["Minimemo", "Proofs", "Examples"]
 testDriver = "Test"
 
 [leanOptions]
@@ -15,13 +15,15 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 name = "Minimemo"
 
 [[lean_lib]]
-name = "Theory"
-roots = ["Minimemo.Theory"]
+name = "Proofs"
+roots = ["Minimemo.Proofs"]
 
 [[lean_lib]]
 name = "Examples"
-roots = ["Minimemo.Examples"]
 
 [[lean_lib]]
 name = "Test"
-roots = ["Minimemo.Test"]
+
+[[lean_exe]]
+name = "scopefit"
+root = "Examples.ScopeFit"
