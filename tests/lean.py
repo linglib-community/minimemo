@@ -16,7 +16,7 @@ import numpy
 from memo import memo
 from memo.lib import Bool
 from memo.core import MemoError
-from memo.core import (EChoice, EFFI, EInline, ELit, EMemo, EOp, EWith, Op, SChoose, SForAll, SKnows, SShow, SSnapshot,
+from memo.core import (EChoice, EFFI, EInline, EKL, ELit, EMemo, EOp, EWith, Op, SChoose, SForAll, SKnows, SShow, SSnapshot,
                        SWith)
 from memo.parse import parse_memo
 
@@ -118,6 +118,8 @@ def source(raw, env, args_of, shown=None):
                     add(agents, a); add(agents, g)
                 case EChoice(id=x):
                     add(names, x)
+                case EKL(p_id=x, q_id=y):  # a divergence may name a choice nobody made
+                    add(names, x); add(names, y)
                 case EMemo(name=m, ids=ids):
                     add(referenced, m)
                     for _, who, _ in ids:
@@ -220,7 +222,8 @@ def source(raw, env, args_of, shown=None):
                for name in parsed for n in each(name)]
     lean = ["import Minimemo", "import Mathlib.Algebra.Order.Field.Rat", "",
             "open Memo", "open scoped Memo", "",
-            "set_option maxHeartbeats 0  -- a domain or a function may be a long list", "",
+            "set_option maxHeartbeats 0  -- a domain or a function may be a long list",
+            "set_option maxRecDepth 100000", "",
             "namespace Translated  -- a model may have the name of something in Lean", "",
             f"inductive Agent{bars(map(ident, agents))} deriving DecidableEq, Repr",
             f"inductive Name{bars(map(ident, names))} deriving DecidableEq, Repr",
