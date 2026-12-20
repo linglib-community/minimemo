@@ -80,8 +80,6 @@ variable [Semifield K] [LinearOrder K] [Semifield L] [LinearOrder L] {size : ℕ
 theorem Term.eval_op {k : ℕ} (o : Prim k ⊕ F k) (ts : Fin k → Term D F) (W : Array (Table K)) :
     (Term.op o ts).eval I size W = Table.op size (I.op o) fun i ↦ (ts i).eval I size W := by
   rw [Term.eval]
-  congr 1
-  funext i
   simp
 
 omit [LinearOrder K] [LinearOrder L] in
